@@ -1,0 +1,47 @@
+// Decides whether a home-page visitor is sent straight to the App Store.
+// Pure (no DOM access) so it can be unit-tested; the client component feeds it
+// the browser's values.
+
+export type IosRedirectInput = {
+  userAgent: string;
+  maxTouchPoints: number;
+  /** `location.search`, e.g. "?stay=1". */
+  search: string;
+  referrer: string;
+  /** Our own hostname, to detect in-site navigation. */
+  siteHost: string;
+  /** Whether this browser session already redirected once. */
+  alreadyRedirected: boolean;
+};
+
+const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|embedly|preview|headless|lighthouse|pagespeed/i;
+
+/** iPhone, iPad and iPod. iPadOS 13+ reports a Mac user agent, so a "Mac" with
+ * a multi-touch screen is an iPad. */
+export function isIosDevice(userAgent: string, maxTouchPoints: number): boolean {
+  if (/iPhone|iPad|iPod/.test(userAgent)) return true;
+  return /Macintosh/.test(userAgent) && maxTouchPoints > 1;
+}
+
+export function isBot(userAgent: string): boolean {
+  return BOT_RE.test(userAgent);
+}
+
+function isOwnReferrer(referrer: string, siteHost: string): boolean {
+  if (!referrer) return false;
+  try {
+    const host = new URL(referrer).hostname.replace(/^www\./, "");
+    return host === siteHost.replace(/^www\./, "");
+  } catch {
+    return false;
+  }
+}
+
+export function shouldRedirectToAppStore(input: IosRedirectInput): boolean {
+  if (input.alreadyRedirected) return false;
+  if (isBot(input.userAgent)) return false;
+  if (!isIosDevice(input.userAgent, input.maxTouchPoints)) return false;
+  if (new URLSearchParams(input.search).get("stay") === "1") return false;
+  if (isOwnReferrer(input.referrer, input.siteHost)) return false;
+  return true;
+}
