@@ -12,6 +12,9 @@ export type IosRedirectInput = {
   siteHost: string;
   /** Whether this browser session already redirected once. */
   alreadyRedirected: boolean;
+  /** Whether the home page is the real document load (not reached by Next.js
+   * client-side navigation, where `document.referrer` stays stale). */
+  isDocumentLoad: boolean;
 };
 
 const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|embedly|preview|headless|lighthouse|pagespeed/i;
@@ -37,8 +40,33 @@ function isOwnReferrer(referrer: string, siteHost: string): boolean {
   }
 }
 
+/** True when the document the browser originally loaded is the current path.
+ * `navigationUrl` is the navigation timing entry's `name` (the URL of the real
+ * document load); it does not change on client-side route changes. Unknown
+ * (no entry) is treated as a document load; the referrer check still applies. */
+export function isDocumentLoadOf(navigationUrl: string | undefined, currentPathname: string): boolean {
+  if (!navigationUrl) return true;
+  try {
+    return new URL(navigationUrl).pathname === currentPathname;
+  } catch {
+    return true;
+  }
+}
+
+/** Origin + pathname of a referrer, without query string or fragment. */
+export function sanitizeReferrer(referrer: string): string | null {
+  if (!referrer) return null;
+  try {
+    const u = new URL(referrer);
+    return u.origin + u.pathname;
+  } catch {
+    return null;
+  }
+}
+
 export function shouldRedirectToAppStore(input: IosRedirectInput): boolean {
   if (input.alreadyRedirected) return false;
+  if (!input.isDocumentLoad) return false;
   if (isBot(input.userAgent)) return false;
   if (!isIosDevice(input.userAgent, input.maxTouchPoints)) return false;
   if (new URLSearchParams(input.search).get("stay") === "1") return false;

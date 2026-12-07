@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { captureEvent } from "@/lib/analytics";
-import { shouldRedirectToAppStore } from "@/lib/iosRedirect";
+import { isDocumentLoadOf, sanitizeReferrer, shouldRedirectToAppStore } from "@/lib/iosRedirect";
 import { appStoreCampaignUrl } from "@/lib/site";
 
 const SESSION_KEY = "roomredo_ios_redirected";
@@ -27,6 +27,12 @@ export default function IosStoreRedirect() {
     const target = appStoreCampaignUrl("ios-redirect");
     if (!target) return;
 
+    // Only a real document load of the home page redirects. Reaching "/" by
+    // tapping the logo on an article is client-side navigation: the navigation
+    // entry still points at the article.
+    const navEntry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const isDocumentLoad = isDocumentLoadOf(navEntry?.name, window.location.pathname);
+
     let alreadyRedirected = false;
     try {
       alreadyRedirected = sessionStorage.getItem(SESSION_KEY) === "1";
@@ -42,6 +48,7 @@ export default function IosStoreRedirect() {
         referrer: document.referrer,
         siteHost: window.location.hostname,
         alreadyRedirected,
+        isDocumentLoad,
       })
     ) {
       return;
@@ -61,11 +68,13 @@ export default function IosStoreRedirect() {
     }
     captureEvent(
       "ios_store_redirect",
-      { referrer: document.referrer || null, ...utm },
+      { referrer: sanitizeReferrer(document.referrer), ...utm },
       { send_instantly: true, transport: "sendBeacon" },
     );
     // location.replace: Back from the store must not bounce into a loop.
-    window.setTimeout(() => window.location.replace(target), CAPTURE_GRACE_MS);
+    // Cleared on unmount so a link tapped during the grace period isn't hijacked.
+    const timer = window.setTimeout(() => window.location.replace(target), CAPTURE_GRACE_MS);
+    return () => window.clearTimeout(timer);
   }, []);
 
   return null;
