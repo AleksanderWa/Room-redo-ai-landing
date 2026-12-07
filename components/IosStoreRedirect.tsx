@@ -31,7 +31,7 @@ export default function IosStoreRedirect() {
     // tapping the logo on an article is client-side navigation: the navigation
     // entry still points at the article.
     const navEntry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    const isDocumentLoad = isDocumentLoadOf(navEntry?.name, window.location.pathname);
+    const isDocumentLoad = isDocumentLoadOf(navEntry?.name, window.location.href);
 
     let alreadyRedirected = false;
     try {
@@ -54,12 +54,6 @@ export default function IosStoreRedirect() {
       return;
     }
 
-    try {
-      sessionStorage.setItem(SESSION_KEY, "1");
-    } catch {
-      // ignore
-    }
-
     const params = new URLSearchParams(window.location.search);
     const utm: Record<string, string> = {};
     for (const k of UTM_KEYS) {
@@ -73,7 +67,16 @@ export default function IosStoreRedirect() {
     );
     // location.replace: Back from the store must not bounce into a loop.
     // Cleared on unmount so a link tapped during the grace period isn't hijacked.
-    const timer = window.setTimeout(() => window.location.replace(target), CAPTURE_GRACE_MS);
+    // The session flag is written only when we actually leave, so a cancelled
+    // run (Strict Mode, early navigation) doesn't use up the session.
+    const timer = window.setTimeout(() => {
+      try {
+        sessionStorage.setItem(SESSION_KEY, "1");
+      } catch {
+        // ignore
+      }
+      window.location.replace(target);
+    }, CAPTURE_GRACE_MS);
     return () => window.clearTimeout(timer);
   }, []);
 

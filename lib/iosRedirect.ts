@@ -40,14 +40,20 @@ function isOwnReferrer(referrer: string, siteHost: string): boolean {
   }
 }
 
-/** True when the document the browser originally loaded is the current path.
+/** True when the document the browser originally loaded is the current page.
  * `navigationUrl` is the navigation timing entry's `name` (the URL of the real
- * document load); it does not change on client-side route changes. Unknown
- * (no entry) is treated as a document load; the referrer check still applies. */
-export function isDocumentLoadOf(navigationUrl: string | undefined, currentPathname: string): boolean {
+ * document load); it does not change on client-side route changes. Compared on
+ * the full URL minus the fragment, so landing on "/?stay=1", opening an article
+ * and tapping the logo ("/") is not a document load of "/". Unknown (no entry)
+ * is treated as a document load; the referrer check still applies. */
+export function isDocumentLoadOf(navigationUrl: string | undefined, currentHref: string): boolean {
   if (!navigationUrl) return true;
   try {
-    return new URL(navigationUrl).pathname === currentPathname;
+    const nav = new URL(navigationUrl);
+    const cur = new URL(currentHref);
+    nav.hash = "";
+    cur.hash = "";
+    return nav.href === cur.href;
   } catch {
     return true;
   }

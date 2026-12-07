@@ -33,9 +33,10 @@ const script = `
   const m = (await import(${JSON.stringify(path.join(repo, "lib/iosRedirect.ts"))})).default;
   const cases = ${JSON.stringify(cases)};
   const r = Object.fromEntries(Object.entries(cases).map(([k, v]) => [k, m.shouldRedirectToAppStore(v)]));
-  r.docSame = m.isDocumentLoadOf("https://www.airoomredo.com/?utm_source=x", "/");
-  r.docOther = m.isDocumentLoadOf("https://www.airoomredo.com/guides/a", "/");
-  r.docNone = m.isDocumentLoadOf(undefined, "/");
+  r.docSame = m.isDocumentLoadOf("https://www.airoomredo.com/?utm_source=x", "https://www.airoomredo.com/?utm_source=x#top");
+  r.docStayThenLogo = m.isDocumentLoadOf("https://www.airoomredo.com/?stay=1", "https://www.airoomredo.com/");
+  r.docOther = m.isDocumentLoadOf("https://www.airoomredo.com/guides/a", "https://www.airoomredo.com/");
+  r.docNone = m.isDocumentLoadOf(undefined, "https://www.airoomredo.com/");
   r.refClean = m.sanitizeReferrer("https://www.tiktok.com/a/b?token=1#x");
   r.refEmpty = m.sanitizeReferrer("");
   r.refBad = m.sanitizeReferrer("nope");
@@ -70,6 +71,7 @@ test("client-side navigation to home does not redirect", () => {
   assert.equal(out.clientNav, false);
   assert.equal(out.docSame, true);
   assert.equal(out.docOther, false);
+  assert.equal(out.docStayThenLogo, false);
   assert.equal(out.docNone, true);
 });
 
