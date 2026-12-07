@@ -5,6 +5,7 @@ import BeforeAfterSlider from "@/components/BeforeAfterSlider";
 import CornerShowcase from "@/components/CornerShowcase";
 import Brand from "@/components/Brand";
 import DownloadCta from "@/components/DownloadCta";
+import IosStoreRedirect from "@/components/IosStoreRedirect";
 import PinMosaic from "@/components/PinMosaic";
 import StyleWall from "@/components/StyleWall";
 import {
@@ -72,6 +73,7 @@ export default function Home() {
   const latestGuides = getArticles("guides").slice(0, 3);
   return (
     <>
+      <IosStoreRedirect />
       {/* Structured data, per the Next 16 JSON-LD guide: a plain script tag
           with `<` escaped. */}
       <script

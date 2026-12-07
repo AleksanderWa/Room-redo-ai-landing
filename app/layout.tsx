@@ -34,6 +34,8 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  // Safari's native "Open / Get" Smart App Banner, on every page.
+  other: { "apple-itunes-app": "app-id=6812385415" },
   openGraph: {
     type: "website",
     url: SITE_URL,
